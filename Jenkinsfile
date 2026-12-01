@@ -26,12 +26,19 @@ pipeline {
             steps {
                 sh '''
                 aws eks update-kubeconfig --name trend-cluster --region ap-southeast-2
-                kubectl create deployment trend-app --image=146364515119.dkr.ecr.ap-southeast-2.amazonaws.com/trend-app:latest --replicas=2 --port=80 || true
-                kubectl set image deployment/trend-app trend-app=146364515119.dkr.ecr.ap-southeast-2.amazonaws.com/trend-app:${BUILD_NUMBER}
-                kubectl expose deployment trend-app --type=LoadBalancer --port=80 --target-port=80 || true
+                kubectl apply -f deployment.yaml
+                kubectl apply -f service.yaml
                 kubectl rollout status deployment/trend-app
                 kubectl get pods
-                kubectl get svc trend-app
+                kubectl get svc trend-app-service
+                '''
+            }
+        }
+        stage('Monitoring') {
+            steps {
+                sh '''
+                kubectl apply -f monitoring.yaml
+                kubectl get pods -n monitoring
                 '''
             }
         }
