@@ -5,3 +5,6 @@ terraform/*.pem
 terraform/.terraform.lock.hcl 
 node_modules/ 
 dist/ 
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/.terraform.lock.hcl

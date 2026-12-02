@@ -14,6 +14,6 @@ spec:
     spec:
       containers:
       - name: trend-app
-        image: 146364515119.dkr.ecr.ap-southeast-2.amazonaws.com/trend-app:latest
+        image: 925967807663.dkr.ecr.ap-southeast-2.amazonaws.com/trend-app:latest
         ports:
         - containerPort: 80
