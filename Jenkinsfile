@@ -11,11 +11,19 @@ pipeline {
                 sh 'docker build -t trend-app:latest .'
             }
         }
-        stage('Run') {
+        stage('Push') {
             steps {
-                sh 'docker stop trend-app || true'
-                sh 'docker rm trend-app || true'
-                sh 'docker run -d --name trend-app -p 3000:3000 trend-app:latest'
+                sh 'docker tag trend-app:latest sudhakar/trend-app:latest'
+                sh 'docker push sudhakar/trend-app:latest'
+            }
+        }
+        stage('Deploy to EKS') {
+            steps {
+                sh 'aws eks update-kubeconfig --name trend-cluster --region ap-south-1'
+                sh 'kubectl apply -f deployment.yaml'
+                sh 'kubectl apply -f service.yaml'
+                sh 'kubectl get pods'
+                sh 'kubectl get svc'
             }
         }
     }
