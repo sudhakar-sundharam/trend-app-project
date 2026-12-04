@@ -14,6 +14,6 @@ spec:
     spec:
       containers:
       - name: trend-app
-        image: sudhakar/trend-app:latest
+        image: sudha15/trend-app:latest
         ports:
         - containerPort: 80

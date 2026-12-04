@@ -13,8 +13,11 @@ pipeline {
         }
         stage('Push') {
             steps {
-                sh 'docker tag trend-app:latest sudhakar/trend-app:latest'
-                sh 'docker push sudhakar/trend-app:latest'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin'
+                    sh 'docker tag trend-app:latest sudha15/trend-app:latest'
+                    sh 'docker push sudha15/trend-app:latest'
+                }
             }
         }
         stage('Deploy to EKS') {
