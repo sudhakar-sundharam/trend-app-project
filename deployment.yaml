@@ -1,7 +1,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: trend-app
+  name: trend-app-deployment
+  labels:
+    app: trend-app
 spec:
   replicas: 2
   selector:
@@ -13,7 +15,7 @@ spec:
         app: trend-app
     spec:
       containers:
-      - name: trend-app
-        image: sudha15/trend-app:latest
-        ports:
-        - containerPort: 80
+        - name: trend-app
+          image: sudha15/trend-app:latest
+          ports:
+            - containerPort: 80

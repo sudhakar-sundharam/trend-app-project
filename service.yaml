@@ -3,9 +3,10 @@ kind: Service
 metadata:
   name: trend-app-service
 spec:
-  type: LoadBalancer
+  type: NodePort
   selector:
     app: trend-app
   ports:
     - port: 80
       targetPort: 80
+      nodePort: 30080
