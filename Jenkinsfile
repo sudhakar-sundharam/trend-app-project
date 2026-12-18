@@ -9,46 +9,43 @@ pipeline {
         stage('Checkout') {
             steps { git branch: 'main', url: 'https://github.com/sudhakar-sundharam/trend-app-project.git' }
         }
-        stage('Build') {
-            steps { sh 'docker build -t trend-app:latest .' }
+        stage('Build Docker Image') {
+            steps { sh 'docker build -t $DOCKER_IMAGE .' }
         }
-        stage('Push') {
+        stage('Push to DockerHub') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin'
-                    sh 'docker tag trend-app:latest sudha15/trend-app:latest'
-                    sh 'docker push sudha15/trend-app:latest'
+                    sh 'docker push $DOCKER_IMAGE'
                 }
             }
         }
         stage('Deploy to EKS') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'aws-creds', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
-                    sh 'aws eks update-kubeconfig --name trend-cluster --region ap-south-1 || echo "EKS BLOCKED BY SCP p-6ubnj754 - Deploy skipped, continuing to Monitoring"'
-                    sh 'kubectl apply -f deployment.yaml || echo "kubectl apply failed - SCP blocked"'
-                    sh 'kubectl apply -f service.yaml || echo "kubectl apply failed - SCP blocked"'
-                    sh 'kubectl get pods || echo "kubectl get pods failed - SCP blocked"'
-                    sh 'kubectl get svc trend-app-service || echo "kubectl get svc failed - SCP blocked"'
-                    sh 'echo "Deploy to EKS stage completed - SCP status logged above"'
-                }
+                sh '''
+                    aws eks update-kubeconfig --name $EKS_CLUSTER --region $AWS_REGION
+                    kubectl apply -f deployment.yaml
+                    kubectl apply -f service.yaml
+                    kubectl rollout status deployment/trend-app-deployment --timeout=300s
+                    kubectl get pods
+                    kubectl get svc trend-app-service
+                '''
             }
         }
         stage('Monitoring Setup - Prometheus + Grafana') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'aws-creds', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
-                    sh 'aws eks update-kubeconfig --name trend-cluster --region ap-south-1 || echo "EKS blocked by SCP - using EC2 fallback for monitoring"'
-                    sh 'kubectl apply -f monitoring.yaml || echo "kubectl monitoring failed - SCP blocked, using Docker fallback"'
-                    sh 'kubectl get pods -n monitoring || echo "Monitoring pods - SCP blocked"'
-                    sh 'docker rm -f prometheus grafana || true'
-                    sh 'docker run -d -p 9090:9090 --name prometheus prom/prometheus:latest'
-                    sh 'docker run -d -p 3000:3000 --name grafana grafana/grafana:latest'
-                    sh 'docker ps | grep -E "prometheus|grafana"'
-                    sh 'echo "Monitoring Setup DONE - Prometheus on 9090, Grafana on 3000"'
-                }
+                sh '''
+                    kubectl apply -f monitoring.yaml
+                    kubectl rollout status deployment/prometheus -n monitoring --timeout=300s
+                    kubectl rollout status deployment/grafana -n monitoring --timeout=300s
+                    kubectl get pods -n monitoring
+                    kubectl get svc -n monitoring
+                '''
             }
         }
     }
     post {
-        always { echo 'Pipeline Completed - Build/Push SUCCESS, EKS blocked by SCP p-6ubnj754, Monitoring deployed on EC2 fallback' }
+        success { echo 'Pipeline SUCCESS - Build, Push, Deploy to EKS and Monitoring completed' }
+        failure { echo 'Pipeline FAILED - check console output above' }
     }
 }
