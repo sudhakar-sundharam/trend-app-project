@@ -1,25 +1,36 @@
-# Trendify - DevOps Project
+# Trend App - CI/CD on Amazon EKS
 
-## Architecture
-GitHub -> Jenkins -> DockerHub -> Kubernetes -> App
+A React application containerized with Docker and deployed to Amazon EKS using Jenkins CI/CD pipeline, with Prometheus and Grafana for monitoring.
 
-## Note on EKS
-AWS Organization SCP blocked EKS (eks:ListClusters denied).
-So deployed on Kind (Local Kubernetes on EC2) using same
-deployment.yaml and service.yaml meant for EKS.
+## Architecture Flow
 
-## How to Run
-kubectl apply -f deployment.yaml
-kubectl apply -f service.yaml
-kubectl port-forward --address 0.0.0.0 svc/trend-app-service 8081:80
+GitHub -> Jenkins -> DockerHub -> Amazon EKS -> LoadBalancer -> User
+                                      |
+                                      -> Prometheus + Grafana (Monitoring)
 
-## Access
-App: http://16.176.199.187:8081
-Jenkins: http://16.176.199.187:8080
-Grafana: http://16.176.199.187:3000
+## Tech Stack
 
-## Screenshots
-- kubectl get pods / svc
-- App on 8081
-- Jenkins Pipeline Success
-- Grafana Dashboard
+- Frontend: React (Nginx)
+- Container: Docker
+- CI/CD: Jenkins
+- Orchestration: Kubernetes on Amazon EKS
+- Monitoring: Prometheus, Grafana
+- Cloud: AWS (ap-south-1)
+
+## Jenkins Pipeline Stages
+
+1. Checkout
+2. Build Docker Image
+3. Push to DockerHub
+4. Deploy to EKS
+5. Monitoring Setup - Prometheus + Grafana
+
+## Kubernetes Files
+
+- `deployment.yaml` - App deployment (2 replicas)
+- `service.yaml` - LoadBalancer service
+- `monitoring.yaml` - Prometheus & Grafana
+
+## Live Application
+
+http://ac3514dc827124aaabdc815f7f544745-551900433.ap-south-1.elb.amazonaws.com
